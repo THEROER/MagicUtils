@@ -1,0 +1,111 @@
+{
+  // ============================================================
+  // MagicUtils — Russian translation
+  // ============================================================
+  //
+  // Format notes for translators:
+  //   * Keys use dot-delimited paths ("magicutils.commands.no_permission").
+  //     They match the structure of the generated lang/{code}.{ext} files
+  //     on the server and must stay identical across all languages.
+  //   * Values are MiniMessage + legacy "&"-color codes. Placeholders
+  //     use {curly_braces} and are documented in the comment above each
+  //     block.
+  //   * Lines starting with "//" are comments. Trailing commas are OK.
+  //   * The "language.*" block is metadata shown in admin UI/listings.
+  //
+  // To add a new language: copy this file to lang/<code>.json (for
+  // example lang/de.json), translate the values, and put the file on
+  // the classpath. MagicUtils picks it up automatically.
+  // ============================================================
+
+  // ---- Language metadata -------------------------------------
+  "language.name": "Русский",
+  "language.code": "ru",
+  "language.author": "MagicUtils Team",
+  "language.version": "1.0",
+
+  // ---- Commands ----------------------------------------------
+  // Placeholders: {subcommands}, {subcommand}, {usage}
+  "magicutils.commands.no_permission": "&cУ вас нет прав на выполнение этой команды!",
+  "magicutils.commands.execution_error": "&cПри выполнении команды произошла ошибка",
+  "magicutils.commands.executed": "&aКоманда успешно выполнена",
+  "magicutils.commands.specify_subcommand": "&eУкажите подкоманду: &f{subcommands}",
+  "magicutils.commands.unknown_subcommand": "&cНеизвестная подкоманда: &f{subcommand}",
+  "magicutils.commands.invalid_arguments": "&cНеверные аргументы. Использование: &7{usage}",
+  "magicutils.commands.not_found": "&cКоманда не найдена",
+  "magicutils.commands.internal_error": "&cПри выполнении команды произошла внутренняя ошибка",
+
+  // ---- Help command ------------------------------------------
+  // Placeholders: {value}, {values}, {aliases}, {argument}, {command}, {subcommandSuffix}
+  "magicutils.commands.help.command_description": "Показывает доступные команды и их использование",
+  "magicutils.commands.help.subcommand_description": "Показывает доступные команды и их использование",
+  "magicutils.commands.help.sender_unavailable": "Отправитель недоступен",
+  "magicutils.commands.help.unavailable": "Справка недоступна (менеджер команд ещё не готов)",
+  "magicutils.commands.help.command_not_found": "Команда не найдена.",
+  "magicutils.commands.help.title": "Справка",
+  "magicutils.commands.help.available_commands": "Доступные команды:",
+  "magicutils.commands.help.no_commands_found": "Команды не найдены.",
+  "magicutils.commands.help.label.command": "Команда:",
+  "magicutils.commands.help.label.description": "Описание:",
+  "magicutils.commands.help.label.aliases": "Алиасы:",
+  "magicutils.commands.help.label.subcommands": "Подкоманды:",
+  "magicutils.commands.help.label.arguments": "Аргументы:",
+  "magicutils.commands.help.optional": "(Необязательно)",
+  "magicutils.commands.help.default_value": "(По умолчанию: {value})",
+  "magicutils.commands.help.values": "(Значения: {values})",
+  "magicutils.commands.help.page_label": "Страница",
+  "magicutils.commands.help.nav.previous": "Предыдущая страница",
+  "magicutils.commands.help.nav.next": "Следующая страница",
+  "magicutils.commands.help.query_prefix": "Результаты поиска по запросу:",
+  "magicutils.commands.help.no_description": "Нет описания",
+  "magicutils.commands.help.hover.show": "Нажмите, чтобы показать справку по этой команде",
+  "magicutils.commands.help.aliases_inline": "(алиасы: {aliases})",
+  "magicutils.commands.help.argument_permission": "Аргумент {argument} для /{command}{subcommandSuffix}",
+  "magicutils.commands.help.usage_or": "ИЛИ",
+
+  // ---- Settings command --------------------------------------
+  // Placeholders: {language}, {languages}, {key}, {value}
+  "magicutils.settings.language_not_initialized": "&cМенеджер языков не инициализирован!",
+  "magicutils.settings.invalid_arguments": "&cНеверные аргументы. При 3 аргументах первый должен быть названием языка.",
+  "magicutils.settings.current_language": "&aТекущий язык: &f{language}",
+  "magicutils.settings.available_languages": "&aДоступные языки: &f{languages}",
+  "magicutils.settings.language_not_found": "&cЯзык '&f{language}&c' не найден!",
+  "magicutils.settings.key_not_found": "&cКлюч '&f{key}&c' не найден в языке '&f{language}&c'",
+  "magicutils.settings.key_value": "&aЯзык: &f{language}\n&aКлюч: &f{key}\n&aЗначение: &f{value}",
+  "magicutils.settings.key_set": "&aКлюч '&f{key}&a' установлен в '&f{value}&a' для языка '&f{language}&a'",
+
+  // ---- Reload command ----------------------------------------
+  // Placeholders: {command}, {section}, {setting}
+  "magicutils.reload.all_commands": "&aВсе команды перезагружены!",
+  "magicutils.reload.command": "&aКоманда &f{command} &aперезагружена!",
+  "magicutils.reload.all_sections": "&aВсе секции перезагружены!",
+  "magicutils.reload.section": "&aСекция &f{section} &aперезагружена!",
+  "magicutils.reload.global_settings": "&aГлобальные настройки перезагружены!",
+  "magicutils.reload.global_setting": "&aГлобальная настройка &f{setting} &aперезагружена!",
+
+  // ---- System log messages -----------------------------------
+  // Shown in server console, not to players.
+  // Placeholders: {language}, {file}, {section}, {command}, {aliases}, {usage}, {alias}, {permissions}
+  "magicutils.system.loaded_language": "Загружен язык: {language}",
+  "magicutils.system.failed_load_language": "Не удалось загрузить язык: {language}",
+  "magicutils.system.failed_save_messages": "Не удалось сохранить пользовательские сообщения для языка: {language}",
+  "magicutils.system.created_default_config": "Создан конфиг по умолчанию: {file}",
+  "magicutils.system.section_not_reloadable": "Секцию нельзя перезагрузить: {section}",
+  "magicutils.system.command_registered": "Команда успешно зарегистрирована: {command} с алиасами: {aliases}",
+  "magicutils.system.command_usage": "Использование команды: {usage}",
+  "magicutils.system.subcommand_usages": "Использование подкоманд:",
+  "magicutils.system.alias_registered": "Алиас успешно зарегистрирован: {alias} для команды: {command}",
+  "magicutils.system.alias_usage": "Использование алиаса: {usage}",
+  "magicutils.system.generated_permissions": "Сгенерированы права для {command}: {permissions}",
+  "magicutils.system.unregistered_command": "Команда снята с регистрации: {command}",
+
+  // ---- Error messages ----------------------------------------
+  // Placeholders: {class}, {path}
+  "magicutils.errors.message_not_set": "Перед отправкой должно быть задано сообщение",
+  "magicutils.errors.failed_get_commandmap": "Не удалось получить CommandMap",
+  "magicutils.errors.registry_not_initialized": "CommandRegistry не инициализирован! Сначала вызовите initialize().",
+  "magicutils.errors.commandmap_not_available": "CommandMap недоступен!",
+  "magicutils.errors.missing_commandinfo": "У класса команды должна быть аннотация @CommandInfo: {class}",
+  "magicutils.errors.missing_configfile": "У класса {class} должна быть аннотация @ConfigFile",
+  "magicutils.errors.required_config_missing": "Отсутствует обязательное значение конфига: {path}"
+}
