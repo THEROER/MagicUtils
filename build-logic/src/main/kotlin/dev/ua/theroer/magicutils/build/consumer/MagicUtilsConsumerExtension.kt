@@ -458,11 +458,45 @@ fun Project.addConsumerMagicUtilsModules(
     register(implementationConfiguration, consumer.implementationModules)
 }
 
+/** Maven group every MagicUtils module is published under. */
+internal const val MAGICUTILS_GROUP = "dev.ua.theroer"
+
+/**
+ * Artifact ids of every MagicUtils module a plain-JVM (Bukkit/Velocity/Bungee)
+ * consumer can reach, directly or through a sibling project's `api`. EXTERNAL
+ * excludes them from the runtime classpath so neither they nor their transitive
+ * dependencies (Adventure, Jackson, ...) end up in the consumer's fat jar.
+ * Keep in sync with the module list in the root `settings.gradle.kts`.
+ */
+internal val MAGICUTILS_JVM_ARTIFACTS: List<String> = listOf(
+    "magicutils-api",
+    "magicutils-core",
+    "magicutils-config",
+    "magicutils-config-yaml",
+    "magicutils-config-toml",
+    "magicutils-lang",
+    "magicutils-logger",
+    "magicutils-commands",
+    "magicutils-commands-brigadier",
+    "magicutils-placeholders",
+    "magicutils-http-client",
+    "magicutils-messaging",
+    "magicutils-diagnostics",
+    "magicutils-diagnostics-testkit",
+    "magicutils-processor",
+    "magicutils-bukkit",
+    "magicutils-bukkit-bundle",
+    "magicutils-bungee",
+    "magicutils-bungee-bundle",
+    "magicutils-velocity",
+    "magicutils-velocity-bundle",
+)
+
 /**
  * Wires the consumer's MagicUtils modules onto a plain-JVM loader (Bukkit,
- * Velocity) honouring [EmbedMode], and — for EXTERNAL — strips MagicUtils and its
- * bundled jackson from the shadow jar so the standalone bundle owns the single
- * runtime copy. Bukkit and Velocity are identical here (both are flat-classpath
+ * Velocity) honouring [EmbedMode], and — for EXTERNAL — keeps MagicUtils and all
+ * of its transitive dependencies out of the shadow jar so the standalone bundle
+ * owns the single runtime copy. Bukkit and Velocity are identical here (both are flat-classpath
  * JVM plugins with no jar-in-jar), so this is the one place that logic lives;
  * each consumer plugin just passes its [ConsumerLoader]. BungeeCord is always
  * shaded (no EXTERNAL split) and uses [addConsumerMagicUtilsModules] instead.
@@ -488,15 +522,24 @@ fun Project.configureJvmConsumerEmbed(
             dependencies.add(implConfig, magicUtilsModuleCoordinate(module, base, target))
         }
 
-        // EXTERNAL: the modules reach the fat jar transitively via the common
-        // module (whose MagicUtils deps are `api`), so moving this module's own
-        // deps to compileOnly doesn't remove them — the shadow exclude does. The
-        // `**/` prefix also catches multi-release copies under
-        // META-INF/versions/<n>/. jackson is the config modules' only external
-        // dependency and the bundle ships its own relocated copy; a second one
-        // here clashes under the isolated plugin/proxy classloaders, so it goes
-        // too.
+        // EXTERNAL: the modules also reach the fat jar transitively via the
+        // common module (whose MagicUtils deps are `api`), so moving this
+        // module's own deps to compileOnly doesn't remove them. Excluding the
+        // MagicUtils modules from the runtime classpath drops them *and* their
+        // transitive dependencies (Adventure — which clashes with Paper's —,
+        // Jackson, ...); a class-level shadow exclude alone left those in, since
+        // Shadow still packs the children of an excluded dependency. Compile
+        // classpaths are untouched, so the code still compiles against them.
         if (!shaded) {
+            configurations.named("runtimeClasspath").configure { runtime ->
+                MAGICUTILS_JVM_ARTIFACTS.forEach { artifact ->
+                    runtime.exclude(mapOf("group" to MAGICUTILS_GROUP, "module" to artifact))
+                }
+            }
+            // Belt and braces for anything that still carries MagicUtils or its
+            // bundled jackson classes (e.g. a sibling project that shades them).
+            // The `**/` prefix also catches multi-release copies under
+            // META-INF/versions/<n>/.
             tasks.named("shadowJar", com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar::class.java)
                 .configure { shadow ->
                     shadow.exclude("**/dev/ua/theroer/magicutils/**")

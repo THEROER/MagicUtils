@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test
 
 import dev.ua.theroer.magicutils.build.consumer.ConsumerLoader
 import dev.ua.theroer.magicutils.build.consumer.EmbedMode
+import dev.ua.theroer.magicutils.build.consumer.MAGICUTILS_JVM_ARTIFACTS
 import dev.ua.theroer.magicutils.build.consumer.resolveEmbedMode
 import org.gradle.api.GradleException
 
@@ -53,5 +54,15 @@ class MagicUtilsEmbedModeTest {
             assertTrue(error.message!!.contains("SHADED"), error.message)
             assertTrue(error.message!!.contains("JAR_IN_JAR"), error.message)
         }
+    }
+
+    @Test
+    fun `EXTERNAL exclusion list covers the shared modules consumers reach through api`() {
+        // config/lang reach a Bukkit fat jar through a sibling project's `api` and
+        // pull Adventure with them; they must be on the runtime exclusion list.
+        listOf("magicutils-config", "magicutils-lang", "magicutils-core", "magicutils-bukkit")
+            .forEach { assertTrue(it in MAGICUTILS_JVM_ARTIFACTS, it) }
+        assertTrue(MAGICUTILS_JVM_ARTIFACTS.all { it.startsWith("magicutils-") })
+        assertEquals(MAGICUTILS_JVM_ARTIFACTS.size, MAGICUTILS_JVM_ARTIFACTS.toSet().size)
     }
 }
