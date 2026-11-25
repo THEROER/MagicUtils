@@ -160,3 +160,6 @@ yarn-error.log*
 .gemini/
 gha-creds-*.json
 .lsmcp/
+
+# LeavePulse Launcher runtime data (local sqlite state)
+.leavepulse-launcher/
