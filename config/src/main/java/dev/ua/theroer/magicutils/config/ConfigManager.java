@@ -659,6 +659,18 @@ public class ConfigManager {
     }
 
     private boolean reloadEntry(ConfigEntry<?> entry, Set<String> sections, boolean externalTrigger) {
+        Exception failure = reloadEntryOrFailure(entry, sections);
+        if (failure != null) {
+            String reason = externalTrigger ? "external" : "internal";
+            logger.error("Failed to reload config " + entry.key.configClass.getName() + " (" + entry.metadata.getFilePath()
+                    + ") via " + reason, failure);
+            return false;
+        }
+        return true;
+    }
+
+    /** Reloads the entry from disk; returns why it failed, or null when it reloaded. */
+    private Exception reloadEntryOrFailure(ConfigEntry<?> entry, Set<String> sections) {
         synchronized (entry.monitor) {
             try {
                 long beforeReload = entry.file.exists() ? entry.file.lastModified() : -1L;
@@ -670,14 +682,66 @@ public class ConfigManager {
 
                 entry.lastModified.set(beforeReload);
                 entry.refreshLastModified();
-                return true;
+                return null;
             } catch (Exception e) {
-                String reason = externalTrigger ? "external" : "internal";
-                logger.error("Failed to reload config " + entry.key.configClass.getName() + " (" + entry.metadata.getFilePath()
-                        + ") via " + reason, e);
-                return false;
+                return e;
             }
         }
+    }
+
+    /**
+     * The bridge a LeavePanel agent reads this manager through: JDK types only, so it
+     * crosses plugin classloaders and relocated copies of MagicUtils (see
+     * {@link ConfigPanelEndpoint}).
+     *
+     * @return a stateless endpoint over this manager
+     */
+    public java.util.function.BiFunction<String, Map<String, Object>, Map<String, Object>> panelEndpoint() {
+        return new ConfigPanelEndpoint(this, fieldMapper);
+    }
+
+    /** The directory registered paths are relative to, for {@link ConfigPanelEndpoint}. */
+    java.nio.file.Path configDir() {
+        return platform.configDir();
+    }
+
+    /** Every registered entry, for {@link ConfigPanelEndpoint}. */
+    List<ConfigEntry<?>> entriesSnapshot() {
+        return new ArrayList<>(configs.values());
+    }
+
+    /**
+     * Reloads every instance registered for a config-dir-relative file, as a watched
+     * external change does, and says why any failed.
+     *
+     * @return one line per failed instance (empty: all reloaded), or null when no
+     *         instance is registered for the file
+     */
+    List<String> reloadFileReporting(String filePath) {
+        List<ConfigEntry<?>> matching = new ArrayList<>();
+        for (ConfigEntry<?> entry : configs.values()) {
+            if (entry.metadata.getFilePath().equals(filePath)) {
+                matching.add(entry);
+            }
+        }
+        if (matching.isEmpty()) {
+            return null;
+        }
+        List<String> diagnostics = new ArrayList<>();
+        for (ConfigEntry<?> entry : matching) {
+            Exception failure = reloadEntryOrFailure(entry, Collections.emptySet());
+            if (failure != null) {
+                Throwable root = failure;
+                while (root.getCause() != null && root.getCause() != root) {
+                    root = root.getCause();
+                }
+                diagnostics.add(entry.key.configClass.getSimpleName() + ": "
+                        + (root.getMessage() != null ? root.getMessage() : root.getClass().getSimpleName()));
+            } else if (shouldNotifyOnChange(entry)) {
+                notifyChangeListenersOnMain(entry, Collections.emptySet());
+            }
+        }
+        return diagnostics;
     }
 
     private void onWatchedFileChanged(ConfigKey configKey) {

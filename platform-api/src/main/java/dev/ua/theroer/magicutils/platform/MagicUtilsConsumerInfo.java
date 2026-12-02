@@ -65,6 +65,12 @@ public record MagicUtilsConsumerInfo(
     public static final String KEY_NAMED_COMPONENT_COUNT = "namedComponentCount";
     public static final String KEY_NAMED_COMPONENT_NAMES = "namedComponentNames";
     public static final String KEY_CONNECTED_AT_EPOCH_MILLIS = "connectedAtEpochMillis";
+    /**
+     * The consumer's config bridge for a LeavePanel agent: a
+     * {@code BiFunction<String, Map<String, Object>, Map<String, Object>>} (ConfigManager
+     * panelEndpoint), absent when the runtime has none. Not part of the snapshot.
+     */
+    public static final String KEY_CONFIG_PANEL = "configPanel";
 
     /** Returns true when this consumer matches [pluginName] ignoring case. */
     public boolean matchesPlugin(@Nullable String pluginName) {

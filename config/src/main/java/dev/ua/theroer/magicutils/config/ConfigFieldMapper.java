@@ -636,6 +636,25 @@ final class ConfigFieldMapper {
         return value;
     }
 
+    /**
+     * Calls {@code visitor} with the dot path and field of every {@link ConfigValue}
+     * field the file of {@code clazz} holds, sections expanded, by the same path rules
+     * as loading and saving. {@link SaveTo} fields live in another file and are skipped.
+     */
+    void visitValueFields(Class<?> clazz, String prefix, java.util.function.BiConsumer<String, Field> visitor) {
+        for (Field field : getConfigFields(clazz)) {
+            if (!isConfigField(field) || field.getAnnotation(SaveTo.class) != null) {
+                continue;
+            }
+            String path = getFieldPath(field, prefix);
+            if (field.getAnnotation(ConfigSection.class) != null) {
+                visitValueFields(field.getType(), path.isEmpty() ? "" : path + ".", visitor);
+            } else {
+                visitor.accept(path, field);
+            }
+        }
+    }
+
     private boolean isConfigField(Field field) {
         return field.isAnnotationPresent(ConfigValue.class) ||
                 field.isAnnotationPresent(ConfigSection.class);

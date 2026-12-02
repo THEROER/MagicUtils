@@ -1,0 +1,1 @@
+{"schema":"lh-config-catalog/plugin/v1","files":[{"file":"other.json","entries":[]},{"file":"panel.json","entries":[{"path":["limits","radius"],"type":"int","category":"general"}]}]}

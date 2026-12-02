@@ -463,6 +463,60 @@ class ConfigManagerRegressionTest {
         }
     }
 
+    @Test
+    @SuppressWarnings("unchecked")
+    void panelEndpointListsFilesWithSchemaAndSuggestAndReloadsReportingFailures() throws IOException {
+        TestPlatform platform = new TestPlatform(tempDir);
+        ConfigManager manager = new ConfigManager(platform);
+        try {
+            PanelConfig config = manager.register(PanelConfig.class);
+            var endpoint = manager.panelEndpoint();
+
+            List<Map<String, Object>> files = (List<Map<String, Object>>) endpoint.apply("files", Map.of()).get("files");
+            assertEquals(1, files.size());
+            Map<String, Object> file = files.get(0);
+            assertEquals("panel.json", file.get("file"));
+            assertTrue(((String) file.get("schema")).contains("\"radius\""), String.valueOf(file.get("schema")));
+            assertEquals(Map.of(List.of("limits", "world"), List.of("@worlds")), file.get("suggest"));
+
+            Files.writeString(tempDir.resolve("panel.json"), "{\"limits\":{\"radius\":12,\"world\":\"lobby\"}}");
+            Map<String, Object> applied = endpoint.apply("reload", Map.of("file", "panel.json"));
+            assertEquals(true, applied.get("found"));
+            assertEquals(List.of(), applied.get("diagnostics"));
+            assertEquals(12, config.limits.radius);
+
+            Files.writeString(tempDir.resolve("panel.json"), "{\"limits\":{\"radius\":\"many\"");
+            Map<String, Object> failed = endpoint.apply("reload", Map.of("file", "panel.json"));
+            assertEquals(1, ((List<String>) failed.get("diagnostics")).size(), String.valueOf(failed));
+
+            assertEquals(false, endpoint.apply("reload", Map.of("file", "nope.json")).get("found"));
+        } finally {
+            manager.shutdown();
+            platform.shutdown();
+        }
+    }
+
+    /** Matched by simple name, as a consumer's relocated copy of MagicUtils' @Suggest is. */
+    @java.lang.annotation.Retention(java.lang.annotation.RetentionPolicy.RUNTIME)
+    @interface Suggest {
+        String[] value();
+    }
+
+    @ConfigFile("panel.json")
+    public static class PanelConfig {
+        @ConfigSection("limits")
+        public PanelLimits limits = new PanelLimits();
+    }
+
+    public static class PanelLimits {
+        @ConfigValue("radius")
+        public int radius = 8;
+
+        @ConfigValue("world")
+        @Suggest("@worlds")
+        public String world = "world";
+    }
+
     private static final class TestPlatform implements Platform {
         private final Path configDir;
         private final TaskScheduler scheduler = new DirectTaskScheduler();

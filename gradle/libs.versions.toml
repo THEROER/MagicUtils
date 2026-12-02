@@ -29,6 +29,7 @@ junitJupiter = "5.9.2"
 junitPlatform = "1.9.2"
 mockito = "5.1.1"
 brigadier = "1.0.18"
+gson = "2.10.1"
 
 
 [libraries]
@@ -63,6 +64,7 @@ clip-placeholderapi = { module = "me.clip:placeholderapi", version.ref = "placeh
 slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
 bungeecord-api = { module = "net.md-5:bungeecord-api", version.ref = "bungeecordApi" }
 brigadier = { module = "com.mojang:brigadier", version.ref = "brigadier" }
+gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 neoforge = { module = "net.neoforged:neoforge" }
 
 # Testing

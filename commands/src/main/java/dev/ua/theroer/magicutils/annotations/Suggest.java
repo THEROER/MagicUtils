@@ -7,8 +7,13 @@ import java.lang.annotation.Target;
 
 /**
  * Annotation to provide autocomplete suggestions for command arguments.
+ *
+ * <p>On a config field ({@code @ConfigValue}) it names the values a LeavePanel config
+ * form suggests for that key; there only sources that need no command context work
+ * (special sources such as {@code @worlds} or {@code @players}, static values), not
+ * method names.
  */
-@Target(ElementType.PARAMETER)
+@Target({ElementType.PARAMETER, ElementType.FIELD})
 @Retention(RetentionPolicy.RUNTIME)
 public @interface Suggest {
     /**

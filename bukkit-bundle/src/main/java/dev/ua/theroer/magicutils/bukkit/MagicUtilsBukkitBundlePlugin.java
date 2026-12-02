@@ -15,7 +15,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BiFunction;
 import java.util.function.Supplier;
+import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.Nullable;
 
@@ -24,6 +26,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class MagicUtilsBukkitBundlePlugin extends JavaPlugin {
     private MagicRuntime runtime;
+    private BukkitPanelAgent panelAgent;
 
     /**
      * A registered consumer: the plugin plus a supplier that rebuilds its
@@ -73,11 +76,18 @@ public final class MagicUtilsBukkitBundlePlugin extends JavaPlugin {
                     this::diagnosticsService,
                     commandRegistry::commandManager));
         }
+        panelAgent = new BukkitPanelAgent(this, runtime.platform(), this::panelEndpoints,
+                commandRegistry != null ? commandRegistry.commandManager().getTypeParserRegistry() : null);
+        panelAgent.start();
         getLogger().info("MagicUtils Bukkit bundle loaded.");
     }
 
     @Override
     public void onDisable() {
+        if (panelAgent != null) {
+            panelAgent.stop();
+            panelAgent = null;
+        }
         sharedRuntimeConsumers.clear();
         if (runtime != null) {
             runtime.close();
@@ -127,6 +137,24 @@ public final class MagicUtilsBukkitBundlePlugin extends JavaPlugin {
         }
         ConsumerRegistration registration = sharedRuntimeConsumers.get(normalizeKey(pluginName));
         return registration != null ? registration.toInfo() : null;
+    }
+
+    /** The config bridges of this bundle and of every consumer, for the panel agent. */
+    @SuppressWarnings("unchecked")
+    private List<Map.Entry<Plugin, BiFunction<String, Map<String, Object>, Map<String, Object>>>> panelEndpoints() {
+        List<Map.Entry<Plugin, BiFunction<String, Map<String, Object>, Map<String, Object>>>> out = new ArrayList<>();
+        MagicRuntime current = runtime;
+        if (current != null && current.configManager() != null) {
+            out.add(Map.entry(this, current.configManager().panelEndpoint()));
+        }
+        for (ConsumerRegistration registration : sharedRuntimeConsumers.values()) {
+            Object endpoint = registration.payloadSupplier().get().get(MagicUtilsConsumerInfo.KEY_CONFIG_PANEL);
+            if (endpoint instanceof BiFunction<?, ?, ?> bridge) {
+                out.add(Map.entry(registration.plugin(),
+                        (BiFunction<String, Map<String, Object>, Map<String, Object>>) bridge));
+            }
+        }
+        return out;
     }
 
     private static String normalizeKey(String pluginName) {

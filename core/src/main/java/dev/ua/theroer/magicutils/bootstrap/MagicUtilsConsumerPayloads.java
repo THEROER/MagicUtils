@@ -61,6 +61,9 @@ public final class MagicUtilsConsumerPayloads {
         payload.put(MagicUtilsConsumerInfo.KEY_NAMED_COMPONENT_COUNT, namedComponents.size());
         payload.put(MagicUtilsConsumerInfo.KEY_NAMED_COMPONENT_NAMES, List.copyOf(namedComponentNames));
         payload.put(MagicUtilsConsumerInfo.KEY_CONNECTED_AT_EPOCH_MILLIS, connectedAt.toEpochMilli());
+        if (runtime.configManager() != null) {
+            payload.put(MagicUtilsConsumerInfo.KEY_CONFIG_PANEL, runtime.configManager().panelEndpoint());
+        }
         return payload;
     }
 

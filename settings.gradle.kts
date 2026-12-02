@@ -46,6 +46,7 @@ magicMatrix {
         "diagnostics",
         "diagnostics-testkit",
         "processor",
+        "panel-agent",
     )
 
     platform("bukkit", listOf("platform-bukkit", "bukkit-bundle"))

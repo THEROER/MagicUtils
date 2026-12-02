@@ -12,6 +12,12 @@ plugins {
     id("xyz.jpenilla.run-paper")
 }
 
+dependencies {
+    // The LeavePanel agent socket (BukkitPanelAgent); Gson and Brigadier come from Paper.
+    add("bundleShadow", project(":panel-agent"))
+    compileOnly(project(":panel-agent"))
+}
+
 magicutilsPublish {
     category = MagicUtilsPublishCategory.COMMON_MATRIX
 }
