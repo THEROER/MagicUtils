@@ -42,7 +42,9 @@ import dev.ua.theroer.magicutils.processor.ConfigSchemaJson.FileSchema;
  * (constraints), enum types (allowed values, by {@code name()}), the default (the
  * field initializer when it is a constant expression, else {@code @DefaultValue}, else
  * the primitive's zero) and {@code @ConfigReloadable} ({@code apply}: {@code live} for
- * keys in a reloadable section, all keys when it names none, {@code restart} otherwise).
+ * keys in a reloadable section, all keys when it names none, {@code restart} otherwise)
+ * and {@code markup: minimessage} for a string marked {@code @ConfigMessage} or an
+ * Adventure {@code Component} (stored as MiniMessage).
  *
  * <p>What it cannot know at compile time is left out, never guessed: a default made by
  * code (a {@code DefaultValueProvider}, a non-constant initializer), the format of an
@@ -165,6 +167,14 @@ public class ConfigSchemaProcessor extends AbstractProcessor {
             Object max = raw(mirror(field, "MaxValue"), "value");
             entry.min = min instanceof Number ? ((Number) min).doubleValue() : null;
             entry.max = max instanceof Number ? ((Number) max).doubleValue() : null;
+            if (mirror(field, "ConfigMessage") != null) {
+                if (entry.type.equals("string") || entry.type.equals("list<string>")) {
+                    entry.markup = "minimessage";
+                } else {
+                    warn(field, "@ConfigMessage on a " + entry.type + " value; only a string or a"
+                            + " list of strings is a message, so it is not marked");
+                }
+            }
             FileSchema schema = files.computeIfAbsent(target, f -> new FileSchema(f, format(f)));
             if (schema.entries.putIfAbsent(key, entry) != null) {
                 warn(field, "config key " + String.join(".", key) + " of " + target

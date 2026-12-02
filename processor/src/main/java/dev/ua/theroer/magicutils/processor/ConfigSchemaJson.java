@@ -43,6 +43,8 @@ final class ConfigSchemaJson {
         String description;
         String apply;
         boolean required;
+        /** Colour markup of a string value ({@code minimessage}); null = plain. */
+        String markup;
     }
 
     static int comparePaths(List<String> a, List<String> b) {
@@ -122,6 +124,9 @@ final class ConfigSchemaJson {
         }
         if (e.required) {
             out.append(",\"required\":true");
+        }
+        if (e.markup != null) {
+            out.append(",\"markup\":").append(string(e.markup));
         }
         out.append('}');
     }

@@ -24,6 +24,8 @@ final class ConfigSchemaTypes {
     private static final Set<String> INTS = Set.of(
             "java.lang.Byte", "java.lang.Short", "java.lang.Integer", "java.lang.Long");
     private static final Set<String> FLOATS = Set.of("java.lang.Float", "java.lang.Double");
+    /** Stored as MiniMessage by the platforms' ComponentAdapter. */
+    static final String COMPONENT = "net.kyori.adventure.text.Component";
 
     private final ProcessingEnvironment env;
     private final Types types;
@@ -58,7 +60,15 @@ final class ConfigSchemaTypes {
             e.valueSource = "inline";
         }
         e.defaultValue = defaults.of(field, e.type);
+        if (isComponent(t) || isComponent(elementType(t))) {
+            e.markup = "minimessage";
+        }
         return e;
+    }
+
+    /** An Adventure Component (or a subtype): a MiniMessage string in the file. */
+    boolean isComponent(TypeMirror t) {
+        return t != null && t.getKind() == TypeKind.DECLARED && isA(t, COMPONENT);
     }
 
     /** bool, int, float, string, enum, list&lt;T&gt;, map; unknown for adapter-serialized types. */
@@ -92,7 +102,7 @@ final class ConfigSchemaTypes {
         if (FLOATS.contains(name)) {
             return "float";
         }
-        if (name.equals("java.lang.String") || name.equals("java.lang.Character")) {
+        if (name.equals("java.lang.String") || name.equals("java.lang.Character") || isComponent(t)) {
             return "string";
         }
         if (el.getKind() == ElementKind.ENUM) {

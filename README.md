@@ -165,7 +165,9 @@ provides it, and a second copy breaks version detection.
 - Build tooling: `magicutils-processor` (annotation processor; the consumer
   plugins put it on the annotation processor path. It writes
   `META-INF/magicutils/config-schema.json`, the `@ConfigFile` schema a panel
-  reads from the jar to describe and complete the plugin's config files)
+  reads from the jar to describe and complete the plugin's config files; a
+  string marked `@ConfigMessage`, or an Adventure `Component` field, is recorded
+  as `markup: minimessage` so the panel edits it with a colour preview)
 
 ## Quickstart
 

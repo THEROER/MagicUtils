@@ -30,7 +30,7 @@ import org.junit.jupiter.api.io.TempDir;
 class ConfigSchemaProcessorTest {
     /** The annotations the processor reads; ListProcessor needs lombok and is not one of them. */
     private static final List<String> ANNOTATIONS = List.of(
-            "Comment", "ConfigFile", "ConfigReloadable", "ConfigSection", "ConfigSerializable",
+            "Comment", "ConfigFile", "ConfigMessage", "ConfigReloadable", "ConfigSection", "ConfigSerializable",
             "ConfigValue", "DefaultValue", "DefaultValueProvider", "MaxValue", "MinValue",
             "NoDefaultValueProvider", "SaveTo");
 
@@ -44,6 +44,8 @@ class ConfigSchemaProcessorTest {
         String expected = Files.readAllLines(resource("config-schema/expected.json"), StandardCharsets.UTF_8)
                 .stream().collect(Collectors.joining("")) + "\n";
         assertEquals(expected, Files.readString(out.resolve(ConfigSchemaProcessor.RESOURCE)));
+        assertTrue(diagnostics.stream().anyMatch(d -> d.getKind() == Diagnostic.Kind.WARNING
+                && d.getMessage(Locale.ROOT).contains("@ConfigMessage on a int value")), diagnostics::toString);
     }
 
     @Test
