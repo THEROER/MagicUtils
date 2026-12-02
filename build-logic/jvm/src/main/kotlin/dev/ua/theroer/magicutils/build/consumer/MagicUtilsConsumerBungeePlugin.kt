@@ -45,6 +45,7 @@ class MagicUtilsConsumerBungeePlugin : Plugin<Project> {
         project.dependencies.add("compileOnly", "net.md-5:bungeecord-api:$bungeeApiVersion")
 
         project.exposeMagicUtilsTargetFacts(target)
+        project.addMagicUtilsConfigSchemaProcessor(target)
         project.addConsumerMagicUtilsModules(target, "api", "implementation")
 
         project.afterEvaluate {

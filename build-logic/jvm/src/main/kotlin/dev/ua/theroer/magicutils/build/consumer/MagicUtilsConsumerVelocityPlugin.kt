@@ -56,6 +56,7 @@ class MagicUtilsConsumerVelocityPlugin : Plugin<Project> {
         project.dependencies.add("annotationProcessor", "com.velocitypowered:velocity-api:$velocityApiVersion")
 
         project.exposeMagicUtilsTargetFacts(target)
+        project.addMagicUtilsConfigSchemaProcessor(target)
 
         // MagicUtils modules per embedMode + the EXTERNAL shadow-strip — shared
         // with the Bukkit consumer (see configureJvmConsumerEmbed). Velocity's

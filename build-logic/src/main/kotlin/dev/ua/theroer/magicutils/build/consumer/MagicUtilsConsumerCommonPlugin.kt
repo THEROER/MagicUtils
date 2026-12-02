@@ -40,6 +40,7 @@ class MagicUtilsConsumerCommonPlugin : Plugin<Project> {
         // Add the MagicUtils modules the consumer declared (plain api/impl —
         // common modules are platform-agnostic, no remap).
         project.exposeMagicUtilsTargetFacts(target)
+        project.addMagicUtilsConfigSchemaProcessor(target)
         project.addConsumerMagicUtilsModules(target, "api", "implementation")
     }
 }

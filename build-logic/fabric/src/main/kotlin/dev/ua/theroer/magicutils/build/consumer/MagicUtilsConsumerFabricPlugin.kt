@@ -39,6 +39,7 @@ class MagicUtilsConsumerFabricPlugin : Plugin<Project> {
         val consumer = project.magicUtilsConsumerExtension()
 
         project.exposeMagicUtilsTargetFacts(target)
+        project.addMagicUtilsConfigSchemaProcessor(target)
 
         project.extensions.configure(JavaPluginExtension::class.java) { java ->
             java.toolchain.languageVersion.set(JavaLanguageVersion.of(target.java.get()))

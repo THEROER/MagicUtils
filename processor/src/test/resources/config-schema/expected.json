@@ -1,0 +1,19 @@
+{"schema":"lh-config-catalog/plugin/v1","files":[
+{"file":"config.yml","format":"yaml","entries":[
+{"path":["computed"],"type":"int","category":"computed","apply":"restart"},
+{"path":["enabled"],"type":"bool","default":false,"category":"enabled","apply":"restart"},
+{"path":["limits"],"type":"map","category":"limits","apply":"restart"},
+{"path":["messages","join"],"type":"string","default":"Welcome, {player}!","category":"messages","descriptions":{"en":{"text":"Shown on join\nsecond line","source":"plugin","licence":"NOASSERTION","url":"","upstream_version":"1.4.2","machine":false,"reviewed":false}},"apply":"live"},
+{"path":["messages","quit","text"],"type":"string","default":"Bye","category":"messages","apply":"live"},
+{"path":["mode"],"type":"enum","default":"FAST","constraints":{"enum":["FAST","SAFE"],"origin":"plugin"},"category":"mode","value_source":"inline","apply":"restart"},
+{"path":["modes"],"type":"list<enum>","default":[],"constraints":{"enum":["FAST","SAFE"],"origin":"plugin"},"category":"modes","value_source":"inline","apply":"restart"},
+{"path":["ratio"],"type":"float","default":0.5,"category":"ratio","apply":"restart"},
+{"path":["server","port"],"type":"int","default":25565,"constraints":{"min":1.0,"max":65535.0,"origin":"plugin"},"category":"server","descriptions":{"en":{"text":"Port the plugin listens on","source":"plugin","licence":"NOASSERTION","url":"","upstream_version":"1.4.2","machine":false,"reviewed":false}},"apply":"restart"},
+{"path":["token"],"type":"string","category":"token","descriptions":{"en":{"text":"API token","source":"plugin","licence":"NOASSERTION","url":"","upstream_version":"1.4.2","machine":false,"reviewed":false}},"apply":"restart","required":true},
+{"path":["worlds"],"type":"list<string>","default":["world","world_nether"],"category":"worlds","apply":"restart"}]},
+{"file":"lang/{lang}.{ext}","entries":[
+{"path":["prefix"],"type":"string","default":">","category":"prefix","apply":"live"},
+{"path":["scale"],"type":"float","default":-1.5,"category":"scale","apply":"live"},
+{"path":["version"],"type":"int","default":2,"category":"version","apply":"live"}]},
+{"file":"secrets/{server}.yml","format":"yaml","entries":[
+{"path":["secret"],"type":"string","default":"changeme","category":"secret","apply":"restart"}]}]}

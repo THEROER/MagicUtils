@@ -162,7 +162,10 @@ provides it, and a second copy breaks version detection.
 - Fabric integrations: `magicutils-commands-fabric`,
   `magicutils-logger-fabric`, `magicutils-placeholders-fabric`
 - NeoForge commands: `magicutils-commands-neoforge`
-- Internal tooling: `magicutils-processor`
+- Build tooling: `magicutils-processor` (annotation processor; the consumer
+  plugins put it on the annotation processor path. It writes
+  `META-INF/magicutils/config-schema.json`, the `@ConfigFile` schema a panel
+  reads from the jar to describe and complete the plugin's config files)
 
 ## Quickstart
 

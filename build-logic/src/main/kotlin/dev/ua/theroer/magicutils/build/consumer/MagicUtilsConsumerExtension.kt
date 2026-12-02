@@ -429,6 +429,31 @@ fun Project.exposeMagicUtilsTargetFacts(target: MagicUtilsTargetExtension) {
 }
 
 /**
+ * Puts `magicutils-processor` on the consumer's annotation processor path, so
+ * its `ConfigSchemaProcessor` writes `META-INF/magicutils/config-schema.json`
+ * (the plugin's `@ConfigFile` schema, `lh-config-catalog/plugin/v1`) into the
+ * consumer's jar: a panel then describes and completes the plugin's config
+ * files from the jar alone. The project version is recorded as the
+ * descriptions' `upstream_version`. Build-only: the processor never reaches
+ * a runtime classpath. Lazy (`addLater`), like [addConsumerMagicUtilsModules].
+ */
+fun Project.addMagicUtilsConfigSchemaProcessor(target: MagicUtilsTargetExtension) {
+    val consumer = magicUtilsConsumerExtension()
+    val processor = consumer.magicutilsVersion.map { version ->
+        dependencies.create(magicUtilsModuleCoordinate("magicutils-processor", version, target))
+    }
+    configurations.named("annotationProcessor").configure { it.dependencies.addLater(processor) }
+    val project = this
+    tasks.named("compileJava", org.gradle.api.tasks.compile.JavaCompile::class.java).configure { task ->
+        task.options.compilerArgumentProviders.add(
+            org.gradle.process.CommandLineArgumentProvider {
+                listOf("-Amagicutils.configSchema.version=${project.version}")
+            }
+        )
+    }
+}
+
+/**
  * Registers the modules declared on the consumer extension on the given
  * configurations, resolved to the active target's classifier. Uses lazy
  * `addAllLater` providers rather than `afterEvaluate` + `add`, so the modules

@@ -41,6 +41,7 @@ class MagicUtilsConsumerBukkitPlugin : Plugin<Project> {
         project.dependencies.add("compileOnly", "io.papermc.paper:paper-api:${target.paper.get()}")
 
         project.exposeMagicUtilsTargetFacts(target)
+        project.addMagicUtilsConfigSchemaProcessor(target)
 
         // MagicUtils modules per embedMode + the EXTERNAL shadow-strip. Bukkit and
         // Velocity share this exactly (flat-classpath JVM plugins, no jar-in-jar),

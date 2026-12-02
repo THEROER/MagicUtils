@@ -50,6 +50,7 @@ class MagicUtilsConsumerNeoForgePlugin : Plugin<Project> {
         project.extensions.getByType(NeoForgeExtension::class.java).version = target.neoforge.get()
 
         project.exposeMagicUtilsTargetFacts(target)
+        project.addMagicUtilsConfigSchemaProcessor(target)
         project.addConsumerMagicUtilsModules(target, "api", "implementation")
 
         // Embed the MagicUtils NeoForge bundle as a nested mod (jar-in-jar via
