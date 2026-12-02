@@ -2,8 +2,11 @@ package dev.ua.theroer.magicutils.processor;
 
 import java.io.IOException;
 import java.io.Writer;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -11,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 
 import javax.annotation.processing.AbstractProcessor;
 import javax.annotation.processing.ProcessingEnvironment;
@@ -31,9 +35,19 @@ import dev.ua.theroer.magicutils.processor.ConfigSchemaJson.Entry;
 import dev.ua.theroer.magicutils.processor.ConfigSchemaJson.FileSchema;
 
 /**
- * Writes {@value #RESOURCE}: the config schema of every {@code @ConfigFile} class of
- * the compilation, so a panel can describe, complete and validate the plugin's config
- * files from the jar alone, before the plugin ever ran.
+ * Writes {@code META-INF/magicutils/config-schema/<id>.json} ({@link #DIRECTORY}): the
+ * config schema of every {@code @ConfigFile} class of the compilation, so a panel can
+ * describe, complete and validate the plugin's config files from the jar alone, before
+ * the plugin ever ran.
+ *
+ * <p>One document per compilation unit (module), at a path of its own: a fat jar that
+ * shades several modules keeps every module's document instead of the last one
+ * overwriting the others. {@code <id>} is the module name
+ * ({@code -Amagicutils.configSchema.module}, reduced to {@code [A-Za-z0-9._-]}) and a
+ * hash of the module's {@code @ConfigFile} class names, so two modules of the same name
+ * still differ; without the option it is the hash alone. Readers read every document
+ * under the directory, plus the single {@link #LEGACY_RESOURCE} that jars built before
+ * carry, and merge them by file.
  *
  * <p>What it reads, exactly as {@code ConfigFieldMapper} does at runtime:
  * {@code @ConfigValue} keys (dot paths split into segments, {@code required}),
@@ -55,19 +69,25 @@ import dev.ua.theroer.magicutils.processor.ConfigSchemaJson.FileSchema;
  *
  * <p>Options: {@code -Amagicutils.configSchema.locale=<locale>} (the language of the
  * comments, default {@code en}), {@code -Amagicutils.configSchema.version=<version>}
- * (the plugin version recorded as the descriptions' {@code upstream_version}).
+ * (the plugin version recorded as the descriptions' {@code upstream_version}),
+ * {@code -Amagicutils.configSchema.module=<name>} (the readable part of the document's
+ * name).
  */
 public class ConfigSchemaProcessor extends AbstractProcessor {
-    /** The resource every consumer jar carries. */
-    public static final String RESOURCE = "META-INF/magicutils/config-schema.json";
+    /** The directory holding one document per module of the jar. */
+    public static final String DIRECTORY = "META-INF/magicutils/config-schema/";
+    /** The single document jars built before {@link #DIRECTORY} carry; read, no longer written. */
+    public static final String LEGACY_RESOURCE = "META-INF/magicutils/config-schema.json";
     static final String OPTION_LOCALE = "magicutils.configSchema.locale";
     static final String OPTION_VERSION = "magicutils.configSchema.version";
+    static final String OPTION_MODULE = "magicutils.configSchema.module";
 
     private static final String ANNOTATIONS = "dev.ua.theroer.magicutils.config.annotations.";
     private static final String CONFIG_FILE = ANNOTATIONS + "ConfigFile";
     private static final int MAX_SECTION_DEPTH = 32;
 
     private final Map<String, FileSchema> files = new TreeMap<>();
+    private final Set<String> classes = new TreeSet<>();
     private ConfigSchemaTypes types;
     private boolean written;
 
@@ -88,7 +108,7 @@ public class ConfigSchemaProcessor extends AbstractProcessor {
 
     @Override
     public Set<String> getSupportedOptions() {
-        return Set.of(OPTION_LOCALE, OPTION_VERSION);
+        return Set.of(OPTION_LOCALE, OPTION_VERSION, OPTION_MODULE);
     }
 
     @Override
@@ -120,6 +140,7 @@ public class ConfigSchemaProcessor extends AbstractProcessor {
         if (file == null) {
             return;
         }
+        classes.add(type.getQualifiedName().toString());
         AnnotationMirror reloadable = mirror(type, "ConfigReloadable");
         List<String> live = reloadable == null ? null : strings(reloadable, "sections");
         walk(type, file, Collections.emptyList(), live, 0);
@@ -260,15 +281,38 @@ public class ConfigSchemaProcessor extends AbstractProcessor {
         String locale = processingEnv.getOptions().getOrDefault(OPTION_LOCALE, "en");
         String version = processingEnv.getOptions().getOrDefault(OPTION_VERSION, "");
         String text = ConfigSchemaJson.document(files.values(), locale, version);
+        String resource = resource(processingEnv.getOptions().get(OPTION_MODULE), classes);
         try {
-            FileObject out = processingEnv.getFiler().createResource(StandardLocation.CLASS_OUTPUT, "", RESOURCE);
+            FileObject out = processingEnv.getFiler().createResource(StandardLocation.CLASS_OUTPUT, "", resource);
             try (Writer w = out.openWriter()) {
                 w.write(text);
             }
         } catch (IOException e) {
             processingEnv.getMessager().printMessage(Diagnostic.Kind.ERROR,
-                    "cannot write " + RESOURCE + ": " + e.getMessage());
+                    "cannot write " + resource + ": " + e.getMessage());
         }
+    }
+
+    /** {@code <DIRECTORY><module>-<hash>.json}, or {@code <DIRECTORY><hash>.json} without a module. */
+    static String resource(String module, Set<String> classes) {
+        Set<String> sorted = new TreeSet<>(classes);
+        String name = module == null ? "" : module.replaceAll("[^A-Za-z0-9._-]", "_");
+        if (name.startsWith(".")) {
+            name = "_" + name.substring(1);
+        }
+        String hash;
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256")
+                    .digest(String.join("\n", sorted).getBytes(StandardCharsets.UTF_8));
+            StringBuilder hex = new StringBuilder();
+            for (int i = 0; i < 8; i++) {
+                hex.append(String.format("%02x", digest[i]));
+            }
+            hash = hex.toString();
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 is a required JDK algorithm", e);
+        }
+        return DIRECTORY + (name.isEmpty() ? hash : name + "-" + hash) + ".json";
     }
 
     private void warn(Element where, String message) {

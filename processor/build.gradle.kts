@@ -12,7 +12,7 @@ magicutilsPublish {
     // annotationProcessor (MagicUtilsAnnotationProcessingPlugin) and every
     // consumer plugin puts it on the consumer's annotation processor path
     // (addMagicUtilsConfigSchemaProcessor), where ConfigSchemaProcessor writes
-    // META-INF/magicutils/config-schema.json into the consumer's jar. Plain
+    // META-INF/magicutils/config-schema/<module>-<hash>.json into the consumer's jar. Plain
     // Java 11 bytecode with no Minecraft dependency: published once.
     category = MagicUtilsPublishCategory.DEFAULT_ONLY
 }

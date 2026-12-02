@@ -164,10 +164,17 @@ provides it, and a second copy breaks version detection.
 - NeoForge commands: `magicutils-commands-neoforge`
 - Build tooling: `magicutils-processor` (annotation processor; the consumer
   plugins put it on the annotation processor path. It writes
-  `META-INF/magicutils/config-schema.json`, the `@ConfigFile` schema a panel
-  reads from the jar to describe and complete the plugin's config files; a
-  string marked `@ConfigMessage`, or an Adventure `Component` field, is recorded
-  as `markup: minimessage` so the panel edits it with a colour preview)
+  `META-INF/magicutils/config-schema/<module>-<hash>.json`, the `@ConfigFile`
+  schema a panel reads from the jar to describe and complete the plugin's config
+  files, one document per module so a fat jar shading several keeps them all
+  (jars built before carry the single `META-INF/magicutils/config-schema.json`,
+  which readers still read); a string marked `@ConfigMessage`, or an Adventure
+  `Component` field, is recorded as `markup: minimessage` so the panel edits it
+  with a colour preview. A declared path is relative to the platform's config
+  directory: `plugins/<name>/` on Bukkit/Paper, BungeeCord and Velocity, the
+  loader's `config/` itself on Fabric and NeoForge (no per-mod folder, so a mod
+  declares `mymod/settings.jsonc` to get one), unless the mod's bootstrap is
+  given another `configDir`, which only the running mod knows)
 
 ## Quickstart
 
