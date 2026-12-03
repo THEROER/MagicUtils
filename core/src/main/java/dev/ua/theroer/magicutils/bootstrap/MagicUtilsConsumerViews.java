@@ -3,6 +3,8 @@ package dev.ua.theroer.magicutils.bootstrap;
 import dev.ua.theroer.magicutils.platform.MagicUtilsConsumerRuntimeView;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.function.BiFunction;
 import java.util.function.BooleanSupplier;
 import java.util.function.IntSupplier;
 
@@ -61,6 +63,11 @@ public final class MagicUtilsConsumerViews {
             @Override
             public boolean closed() {
                 return runtime.isClosed();
+            }
+
+            @Override
+            public BiFunction<String, Map<String, Object>, Map<String, Object>> configPanel() {
+                return runtime.configManager() != null ? runtime.configManager().panelEndpoint() : null;
             }
         };
     }

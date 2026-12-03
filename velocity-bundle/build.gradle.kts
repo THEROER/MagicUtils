@@ -9,6 +9,21 @@ plugins {
     id("xyz.jpenilla.run-velocity")
 }
 
+val velocityApi = "com.velocitypowered:velocity-api:" +
+    magicUtilsVelocityApiVersion(project, extensions.getByType<MagicUtilsTargetExtension>())
+
+dependencies {
+    // The LeavePanel agent socket (VelocityPanelAgent); Gson, Brigadier and Configurate
+    // come from Velocity.
+    add("bundleShadow", project(":panel-agent"))
+    compileOnly(project(":panel-agent"))
+    testImplementation(project(":panel-agent"))
+    testImplementation(project(":platform-velocity"))
+    testImplementation(velocityApi)
+    testImplementation(libs.junit.jupiter)
+    testRuntimeOnly(libs.junit.platform.launcher)
+}
+
 magicutilsPublish {
     category = MagicUtilsPublishCategory.COMMON_MATRIX
 }

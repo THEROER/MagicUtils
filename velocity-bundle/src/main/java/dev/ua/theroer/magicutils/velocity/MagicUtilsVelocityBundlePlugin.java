@@ -14,9 +14,11 @@ import dev.ua.theroer.magicutils.diagnostics.DiagnosticsCommandSupport;
 import dev.ua.theroer.magicutils.diagnostics.DiagnosticsService;
 import dev.ua.theroer.magicutils.diagnostics.MagicUtilsBundleCommand;
 import dev.ua.theroer.magicutils.logger.LoggerCore;
-import dev.ua.theroer.magicutils.platform.MagicUtilsConsumerInfo;
+import dev.ua.theroer.magicutils.platform.MagicUtilsConsumerRegistry;
 import dev.ua.theroer.magicutils.platform.velocity.VelocityMagicUtilsConsumerRegistry;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -45,6 +47,7 @@ public final class MagicUtilsVelocityBundlePlugin {
     private final Logger logger;
     private final Path dataDirectory;
     private MagicRuntime runtime;
+    private VelocityPanelAgent panelAgent;
 
     /**
      * Velocity injects the proxy, plugin logger and data directory.
@@ -103,6 +106,10 @@ public final class MagicUtilsVelocityBundlePlugin {
                     commandRegistry::commandManager));
         }
 
+        panelAgent = new VelocityPanelAgent(proxy.getCommandManager(), proxy.getConsoleCommandSource(),
+                this::panelEndpoints,
+                commandRegistry != null ? commandRegistry.commandManager().getTypeParserRegistry() : null, logger);
+        panelAgent.start();
         logger.info("MagicUtils Velocity bundle loaded.");
     }
 
@@ -113,11 +120,27 @@ public final class MagicUtilsVelocityBundlePlugin {
      */
     @Subscribe
     public void onProxyShutdown(ProxyShutdownEvent event) {
+        if (panelAgent != null) {
+            panelAgent.stop();
+            panelAgent = null;
+        }
         MagicRuntime current = runtime;
         if (current != null) {
             current.close();
             runtime = null;
         }
+    }
+
+    /** The config bridges of this bundle and of every consumer, for the panel agent. */
+    private List<MagicUtilsConsumerRegistry.ConfigPanel> panelEndpoints() {
+        List<MagicUtilsConsumerRegistry.ConfigPanel> out = new ArrayList<>();
+        MagicRuntime current = runtime;
+        if (current != null && current.configManager() != null) {
+            out.add(new MagicUtilsConsumerRegistry.ConfigPanel(PLUGIN_NAME, resolveBundleVersion(),
+                    current.configManager().panelEndpoint()));
+        }
+        out.addAll(MagicUtilsConsumerRegistry.configPanels());
+        return out;
     }
 
     private @Nullable DiagnosticsService diagnosticsService() {

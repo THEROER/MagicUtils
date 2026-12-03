@@ -1,6 +1,9 @@
 package dev.ua.theroer.magicutils.platform;
 
 import java.util.List;
+import java.util.Map;
+import java.util.function.BiFunction;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Live view of a shared-runtime consumer's mutable state. Unlike the static
@@ -35,4 +38,12 @@ public interface MagicUtilsConsumerRuntimeView {
 
     /** Whether the runtime is closed right now. */
     boolean closed();
+
+    /**
+     * The consumer's config bridge for a LeavePanel agent (ConfigManager panelEndpoint),
+     * or null when the runtime has no config manager.
+     */
+    default @Nullable BiFunction<String, Map<String, Object>, Map<String, Object>> configPanel() {
+        return null;
+    }
 }

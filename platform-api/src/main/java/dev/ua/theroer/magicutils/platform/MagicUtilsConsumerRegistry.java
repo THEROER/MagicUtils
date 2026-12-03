@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BiFunction;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -127,6 +128,33 @@ public final class MagicUtilsConsumerRegistry {
         }
         consumers.sort(Comparator.comparing(MagicUtilsConsumerInfo::pluginName, String.CASE_INSENSITIVE_ORDER));
         return List.copyOf(consumers);
+    }
+
+    /**
+     * A live consumer's config bridge, for a LeavePanel agent.
+     *
+     * @param pluginName the consumer's name
+     * @param version the consumer's version
+     * @param endpoint its ConfigManager panelEndpoint
+     */
+    public record ConfigPanel(String pluginName, String version,
+                              BiFunction<String, Map<String, Object>, Map<String, Object>> endpoint) {
+    }
+
+    /** The config bridges of every consumer whose runtime is open and has one, name-sorted. */
+    public static List<ConfigPanel> configPanels() {
+        List<ConfigPanel> panels = new ArrayList<>();
+        for (Registration registration : CONSUMERS.values()) {
+            if (registration.view().closed()) {
+                continue;
+            }
+            var endpoint = registration.view().configPanel();
+            if (endpoint != null) {
+                panels.add(new ConfigPanel(registration.meta().pluginName(), registration.meta().version(), endpoint));
+            }
+        }
+        panels.sort(Comparator.comparing(ConfigPanel::pluginName, String.CASE_INSENSITIVE_ORDER));
+        return List.copyOf(panels);
     }
 
     /** Consumer matching {@code modName} ignoring case, rebuilt from its live view, or null. */

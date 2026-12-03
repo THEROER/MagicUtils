@@ -14,6 +14,7 @@ import java.util.Set;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.function.Function;
 
 /**
  * {@code complete} by a Brigadier dispatcher: {@code getCompletionSuggestions} on the
@@ -23,6 +24,9 @@ import java.util.concurrent.TimeoutException;
 public final class BrigadierCompleter {
     /** Most items an answer holds. */
     public static final int MAX_ITEMS = 200;
+    private static final String COMMAND = "PANEL_AGENT_COMPLETION_KIND_COMMAND";
+    private static final String LITERAL = "PANEL_AGENT_COMPLETION_KIND_LITERAL";
+    private static final String ARGUMENT = "PANEL_AGENT_COMPLETION_KIND_ARGUMENT";
 
     private BrigadierCompleter() {
     }
@@ -40,11 +44,7 @@ public final class BrigadierCompleter {
     public static <S> JsonObject complete(CommandDispatcher<S> dispatcher, S source, String line, int cursor,
                                           Duration timeout) throws PanelAgentException {
         int offset = line.startsWith("/") ? 1 : 0;
-        int at = Math.max(0, Math.min(cursor, line.length()));
-        if (at > 0 && at < line.length() && Character.isLowSurrogate(line.charAt(at))
-                && Character.isHighSurrogate(line.charAt(at - 1))) {
-            at--;
-        }
+        int at = at(line, cursor);
         int textCursor = Math.max(0, at - offset);
         String before = line.substring(offset, Math.max(offset, at));
 
@@ -79,8 +79,47 @@ public final class BrigadierCompleter {
                 }
             }
         }
-        boolean root = parent == dispatcher.getRoot();
+        boolean rootLevel = parent == dispatcher.getRoot();
+        return result(suggestions, line, at, offset,
+                text -> rootLevel ? COMMAND : literals.contains(text) ? LITERAL : ARGUMENT, closed);
+    }
 
+    /**
+     * {@code complete} from suggestions a platform computed itself (for example Velocity's
+     * {@code CommandManager.offerBrigadierSuggestions}), when its dispatcher is out of
+     * reach: a suggestion at the start of the line is a command, any other an argument,
+     * and the list is never {@code complete}.
+     *
+     * @param suggestions suggestions for the text before the cursor, without a leading "/"
+     * @param line the console line, with or without a leading "/"
+     * @param cursor UTF-16 index into {@code line}
+     * @return the result, canonical JSON
+     */
+    public static JsonObject fromSuggestions(Suggestions suggestions, String line, int cursor) {
+        int offset = line.startsWith("/") ? 1 : 0;
+        int at = at(line, cursor);
+        boolean command = !suggestions.isEmpty() && suggestions.getRange().getStart() == 0;
+        return result(suggestions, line, at, offset, text -> command ? COMMAND : ARGUMENT, false);
+    }
+
+    /** The text before {@code cursor} that a dispatcher parses: no leading "/". */
+    public static String textBefore(String line, int cursor) {
+        int offset = line.startsWith("/") ? 1 : 0;
+        return line.substring(offset, Math.max(offset, at(line, cursor)));
+    }
+
+    /** {@code cursor} clamped to the line, never between the halves of a surrogate pair. */
+    private static int at(String line, int cursor) {
+        int at = Math.max(0, Math.min(cursor, line.length()));
+        if (at > 0 && at < line.length() && Character.isLowSurrogate(line.charAt(at))
+                && Character.isHighSurrogate(line.charAt(at - 1))) {
+            at--;
+        }
+        return at;
+    }
+
+    private static JsonObject result(Suggestions suggestions, String line, int at, int offset,
+                                     Function<String, String> kind, boolean closed) {
         JsonArray items = new JsonArray();
         boolean cut = false;
         for (Suggestion suggestion : suggestions.getList()) {
@@ -93,9 +132,7 @@ public final class BrigadierCompleter {
             if (suggestion.getTooltip() != null && !suggestion.getTooltip().getString().isEmpty()) {
                 item.addProperty("tooltip", suggestion.getTooltip().getString());
             }
-            item.addProperty("kind", root ? "PANEL_AGENT_COMPLETION_KIND_COMMAND"
-                    : literals.contains(suggestion.getText()) ? "PANEL_AGENT_COMPLETION_KIND_LITERAL"
-                    : "PANEL_AGENT_COMPLETION_KIND_ARGUMENT");
+            item.addProperty("kind", kind.apply(suggestion.getText()));
             items.add(item);
         }
 
