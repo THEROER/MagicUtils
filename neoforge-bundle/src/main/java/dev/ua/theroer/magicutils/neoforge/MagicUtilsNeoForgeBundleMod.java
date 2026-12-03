@@ -9,12 +9,21 @@ import dev.ua.theroer.magicutils.diagnostics.DiagnosticsService;
 import dev.ua.theroer.magicutils.diagnostics.MagicUtilsBundleCommand;
 import dev.ua.theroer.magicutils.platform.MagicUtilsConsumerRegistry;
 import dev.ua.theroer.magicutils.logger.LoggerCore;
+import dev.ua.theroer.magicutils.panel.PanelAgentHost;
+import dev.ua.theroer.magicutils.panel.PanelAgentService;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.server.MinecraftServer;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 /**
@@ -32,7 +41,10 @@ public final class MagicUtilsNeoForgeBundleMod {
     public static final String MOD_ID = "magicutils";
     private static final String MOD_NAME = "MagicUtils";
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(MOD_NAME);
+
     private MagicRuntime runtime;
+    private PanelAgentHost panelAgent;
 
     public MagicUtilsNeoForgeBundleMod(IEventBus modEventBus, ModContainer modContainer) {
         NeoForgeBootstrap.RuntimeResult bootstrap = NeoForgeBootstrap
@@ -72,6 +84,25 @@ public final class MagicUtilsNeoForgeBundleMod {
                                     commandRegistry::commandManager)));
         }
 
+        NeoForge.EVENT_BUS.addListener((ServerStartedEvent event) -> {
+            // The LeavePanel agent: the socket opens while plugins/MagicUtils/panel-agent.yml
+            // (server-relative, the one path the panel writes on every platform) says so.
+            MinecraftServer server = event.getServer();
+            Path serverDir = FMLPaths.GAMEDIR.get();
+            panelAgent = PanelAgentHost.onServerThread(serverDir, server,
+                    () -> server.getCommands().getDispatcher(), server::createCommandSourceStack,
+                    () -> panelSources(serverDir, bundleVersion),
+                    commandRegistry != null ? commandRegistry.commandManager().getTypeParserRegistry()::parseSuggestionFiltered
+                            : null,
+                    LOG::info, LOG::warn);
+            panelAgent.start();
+        });
+        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent event) -> {
+            if (panelAgent != null) {
+                panelAgent.stop();
+                panelAgent = null;
+            }
+        });
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> {
             MagicRuntime current = runtime;
             if (current != null) {
@@ -90,6 +121,26 @@ public final class MagicUtilsNeoForgeBundleMod {
             // rather than aborting the mod constructor.
             return "unknown";
         }
+    }
+
+    /** The config bridges of this bundle and of every consumer mod, for the panel agent. */
+    private List<PanelAgentService.ConfigSource> panelSources(Path serverDir, String bundleVersion) {
+        List<MagicUtilsConsumerRegistry.ConfigPanel> panels = new ArrayList<>();
+        MagicRuntime current = runtime;
+        if (current != null && current.configManager() != null) {
+            panels.add(new MagicUtilsConsumerRegistry.ConfigPanel(MOD_NAME, bundleVersion,
+                    current.configManager().panelEndpoint()));
+        }
+        panels.addAll(MagicUtilsConsumerRegistry.configPanels());
+        List<PanelAgentService.ConfigSource> out = new ArrayList<>();
+        for (MagicUtilsConsumerRegistry.ConfigPanel panel : panels) {
+            PanelAgentService.ConfigSource source =
+                    PanelAgentHost.source(serverDir, panel.pluginName(), panel.version(), panel.endpoint());
+            if (source != null) {
+                out.add(source);
+            }
+        }
+        return out;
     }
 
     private DiagnosticsService diagnosticsService() {

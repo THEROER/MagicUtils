@@ -8,6 +8,9 @@ import dev.ua.theroer.magicutils.diagnostics.DiagnosticsCommandSupport;
 import dev.ua.theroer.magicutils.diagnostics.DiagnosticsService;
 import dev.ua.theroer.magicutils.diagnostics.MagicUtilsBundleCommand;
 import dev.ua.theroer.magicutils.logger.LoggerCore;
+import dev.ua.theroer.magicutils.panel.PanelAgentHost;
+import dev.ua.theroer.magicutils.panel.PanelAgentService;
+import dev.ua.theroer.magicutils.platform.MagicUtilsConsumerRegistry;
 import dev.ua.theroer.magicutils.platform.fabric.MagicUtilsFabricConsumerRegistry;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -16,6 +19,9 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.server.MinecraftServer;
 import org.slf4j.LoggerFactory;
 
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -30,6 +36,7 @@ public final class MagicUtilsFabricBundleMod implements ModInitializer {
 
     private final AtomicReference<MinecraftServer> serverRef = new AtomicReference<>();
     private MagicRuntime runtime;
+    private PanelAgentHost panelAgent;
 
     @Override
     public void onInitialize() {
@@ -56,6 +63,24 @@ public final class MagicUtilsFabricBundleMod implements ModInitializer {
         String bundleVersion = resolveBundleVersion();
 
         ServerLifecycleEvents.SERVER_STARTING.register(serverRef::set);
+        ServerLifecycleEvents.SERVER_STARTED.register(server -> {
+            // The LeavePanel agent: the socket opens while plugins/MagicUtils/panel-agent.yml
+            // (server-relative, the one path the panel writes on every platform) says so.
+            Path serverDir = FabricLoader.getInstance().getGameDir();
+            panelAgent = PanelAgentHost.onServerThread(serverDir, server,
+                    () -> server.getCommands().getDispatcher(), server::createCommandSourceStack,
+                    () -> panelSources(serverDir, bundleVersion),
+                    commandRegistry != null ? commandRegistry.commandManager().getTypeParserRegistry()::parseSuggestionFiltered
+                            : null,
+                    LOG::info, LOG::warn);
+            panelAgent.start();
+        });
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+            if (panelAgent != null) {
+                panelAgent.stop();
+                panelAgent = null;
+            }
+        });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             serverRef.set(null);
             MagicRuntime current = runtime;
@@ -85,6 +110,26 @@ public final class MagicUtilsFabricBundleMod implements ModInitializer {
         }
 
         LOG.info("MagicUtils Fabric bundle loaded.");
+    }
+
+    /** The config bridges of this bundle and of every consumer mod, for the panel agent. */
+    private List<PanelAgentService.ConfigSource> panelSources(Path serverDir, String bundleVersion) {
+        List<MagicUtilsConsumerRegistry.ConfigPanel> panels = new ArrayList<>();
+        MagicRuntime current = runtime;
+        if (current != null && current.configManager() != null) {
+            panels.add(new MagicUtilsConsumerRegistry.ConfigPanel(MOD_NAME, bundleVersion,
+                    current.configManager().panelEndpoint()));
+        }
+        panels.addAll(MagicUtilsConsumerRegistry.configPanels());
+        List<PanelAgentService.ConfigSource> out = new ArrayList<>();
+        for (MagicUtilsConsumerRegistry.ConfigPanel panel : panels) {
+            PanelAgentService.ConfigSource source =
+                    PanelAgentHost.source(serverDir, panel.pluginName(), panel.version(), panel.endpoint());
+            if (source != null) {
+                out.add(source);
+            }
+        }
+        return out;
     }
 
     private DiagnosticsService diagnosticsService() {

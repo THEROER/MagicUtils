@@ -19,6 +19,12 @@ magicutilsPublish {
 
 val target = project.extensions.getByType(MagicUtilsTargetExtension::class.java)
 
+// The LeavePanel agent socket (PanelAgentHost); Gson and Brigadier come from Minecraft.
+dependencies {
+    (add("bundleContents", project(":panel-agent")) as ModuleDependency).isTransitive = false
+    compileOnly(project(":panel-agent"))
+}
+
 // Local-only dev/smoke server run directory, isolated per Minecraft version so
 // a newer version's generated config never crashes an older server (same reason
 // the bukkit bundle isolates its run dir). The runtime Minecraft is pinned to
@@ -91,7 +97,7 @@ tasks.named<ProcessResources>("processResources") {
 listOf(
     ":platform-api", ":logger", ":commands", ":commands-brigadier", ":placeholders",
     ":core", ":diagnostics", ":http-client", ":platform-neoforge", ":commands-neoforge",
-    ":config", ":config-yaml", ":config-toml", ":lang",
+    ":config", ":config-yaml", ":config-toml", ":lang", ":panel-agent",
 ).forEach { path ->
     (dependencies.add("runtimeOnly", project(path)) as ModuleDependency).isTransitive = false
 }

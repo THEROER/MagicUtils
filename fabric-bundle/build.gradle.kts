@@ -54,6 +54,10 @@ dependencies {
     compileOnly(project(":logger-fabric"))   // Logger#getCore()
     compileOnly(project(":platform-api"))    // Audience, Platform
     compileOnly(project(":diagnostics"))     // DiagnosticsCommandSupport, DiagnosticsService
+
+    // The LeavePanel agent socket (PanelAgentHost); Gson and Brigadier come from Minecraft.
+    add("bundleShadow", project(":panel-agent"))
+    compileOnly(project(":panel-agent"))
 }
 
 // `runServer` (the compatibility smoke) runs the mod from THIS project's dev
@@ -105,6 +109,7 @@ val plainRuntime = listOf(
     ":config-yaml",
     ":config-toml",
     ":lang",
+    ":panel-agent",
 )
 val wantsRun = gradle.startParameter.taskNames.any { it.endsWith("runServer") || it.endsWith("runClient") }
 if (wantsRun) {
