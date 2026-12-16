@@ -2,6 +2,10 @@
 # Each line format: <relative-path>:<line>:<marker>
 # Do not edit manually unless you are intentionally curating this list.
 
+bukkit-bundle/src/main/java/dev/ua/theroer/magicutils/bukkit/BukkitPanelAgent.java:167:.getMethod(
+bukkit-bundle/src/main/java/dev/ua/theroer/magicutils/bukkit/BukkitPanelAgent.java:168:.getMethod(
+bukkit-bundle/src/main/java/dev/ua/theroer/magicutils/bukkit/BukkitPanelAgent.java:170:.getMethod(
+bukkit-bundle/src/main/java/dev/ua/theroer/magicutils/bukkit/BukkitPanelAgent.java:171:.getMethod(
 commands-neoforge/src/main/java/dev/ua/theroer/magicutils/commands/CommandRegistry.java:384:.getMethod(
 commands-neoforge/src/main/java/dev/ua/theroer/magicutils/commands/CommandRegistry.java:397:.getMethod(
 commands-neoforge/src/main/java/dev/ua/theroer/magicutils/commands/NeoForgeCommandPlatform.java:313:.getMethod(
@@ -18,6 +22,7 @@ config/src/main/java/dev/ua/theroer/magicutils/config/ConfigFormat.java:227:.get
 config/src/main/java/dev/ua/theroer/magicutils/config/ConfigFormat.java:238:.getMethod(
 config/src/main/java/dev/ua/theroer/magicutils/config/ConfigFormat.java:250:Class.forName(
 config/src/main/java/dev/ua/theroer/magicutils/config/ConfigFormat.java:252:.getMethod(
+config/src/main/java/dev/ua/theroer/magicutils/config/ConfigPanelEndpoint.java:113:.getMethod(
 core/src/main/java/dev/ua/theroer/magicutils/reflect/ReflectiveAccess.java:109:Class.forName(
 core/src/main/java/dev/ua/theroer/magicutils/reflect/ReflectiveAccess.java:182:.getMethod(
 core/src/main/java/dev/ua/theroer/magicutils/reflect/ReflectiveAccess.java:277:.getField(
@@ -58,3 +63,5 @@ platform-bukkit/src/main/java/dev/ua/theroer/magicutils/platform/bukkit/BukkitTh
 platform-bukkit/src/main/java/dev/ua/theroer/magicutils/platform/bukkit/BukkitThreading.java:503:.getMethod(
 platform-neoforge/src/main/java/dev/ua/theroer/magicutils/platform/neoforge/NeoForgePlatformProvider.java:450:.getMethod(
 platform-neoforge/src/main/java/dev/ua/theroer/magicutils/platform/neoforge/NeoForgePlatformProvider.java:463:.getMethod(
+velocity-bundle/src/main/java/dev/ua/theroer/magicutils/velocity/VelocityPanelAgent.java:135:.getMethod(
+velocity-bundle/src/main/java/dev/ua/theroer/magicutils/velocity/VelocityPanelAgent.java:173:.getDeclaredField(
