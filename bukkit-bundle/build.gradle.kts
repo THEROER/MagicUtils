@@ -16,6 +16,9 @@ dependencies {
     // The LeavePanel agent socket (BukkitPanelAgent); Gson and Brigadier come from Paper.
     add("bundleShadow", project(":panel-agent"))
     compileOnly(project(":panel-agent"))
+    // BukkitPanelAgent names CommandDispatcher itself; paper-api before 1.20.5 does not
+    // expose Brigadier, so the mc1201 target needs it declared.
+    compileOnly(libs.brigadier)
 }
 
 magicutilsPublish {
