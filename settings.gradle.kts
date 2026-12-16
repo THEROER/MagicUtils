@@ -149,6 +149,17 @@ magicMatrix {
                     "26.3" to mapOf("runMinecraftVersion" to "26.3"),
                 )
             }
+            // Paper 26.4 keeps the 26.3 line's Java 25 and Adventure 5, so the
+            // released +java25 bundle (the 26.3 build) is gated on a real 26.4
+            // server, as 26.2 is. Folia publishes no 26.4 build yet.
+            entry("paper-264x") {
+                target = "mc263"
+                versions = listOf("26.4")
+                smokeValues = listOf("26.4")
+                smokeGradleProperties = mapOf(
+                    "26.4" to mapOf("runMinecraftVersion" to "26.4"),
+                )
+            }
         }
         // Folia: a Paper fork with regionised multithreading. It is NOT a separate
         // published artifact — `folia` is one of the bukkit bundle's Modrinth
